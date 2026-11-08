@@ -15,7 +15,7 @@ end
 local function finish(object: FieryBlow)
 	local instance = Instance.new "Sound"
 	instance.Parent = object.FPart
-	instance.SoundId = "rbxassetid://134526200875251"
+	instance.SoundId = "rbxassetid://131756915295707"
 	instance:Play()
 
 	local particles = object.FPart.fiery_blow_coreVFX
@@ -30,7 +30,7 @@ local function finish(object: FieryBlow)
 	explosion_particles.FireMid:Emit(15)
 	explosion_particles.FireRing:Emit(2)
 	explosion_particles.FireSpark:Emit(2)
-	explosion_particles.SmokeSlashes:Emit(20)
+	explosion_particles["Images/Slash"]:Emit(20)
 	explosion_particles.Smoke:Emit(20)
 
 	object.FPart.Transparency = 1

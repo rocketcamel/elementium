@@ -1,16 +1,16 @@
-local GroupService = game:GetService "GroupService"
-local Players = game:GetService "Players"
+const GroupService = game:GetService "GroupService"
+const Players = game:GetService "Players"
 
-local ecs = require "../../../ReplicatedStorage/shared/ecs"
-local jecs = require "../../../ReplicatedStorage/roblox_packages/jecs"
-local net = require "../../../ReplicatedStorage/shared/net"
-local storage = require "../storage"
-local util = require "../../../ReplicatedStorage/shared/util"
+const ecs = require "../../../ReplicatedStorage/shared/ecs"
+const jecs = require "../../../ReplicatedStorage/roblox_packages/jecs"
+const net = require "../../../ReplicatedStorage/shared/net"
+const storage = require "../storage"
+const util = require "../../../ReplicatedStorage/shared/util"
 
-local world = ecs.world
-local components = ecs.components
+const world = ecs.world
+const components = ecs.components
 
-local function update_character(character: ecs.Character)
+const function update_character(character: ecs.Character)
 	local humanoid = character.instance.Humanoid
 
 	humanoid.WalkSpeed = character.walk_speed
@@ -24,12 +24,14 @@ world:changed(
 	function(entity, _, data) update_character(data) end
 )
 
-local function initialize_data_lifecycle(player: Player, entity: jecs.Entity)
+const character_entity_map = {}
+
+const function initialize_data_lifecycle(player: Player, entity: jecs.Entity)
 	local session = storage.initialize(player)
 	assert(session)
 
 	-- apply ranks
-	local result =
+	const result =
 		GroupService:GetRolesInGroupAsync(player.User, 524756377) :: {
 			IsMember: boolean,
 			Roles: { { Id: number, Name: string, Rank: number } },
@@ -40,7 +42,7 @@ local function initialize_data_lifecycle(player: Player, entity: jecs.Entity)
 			session:patch(function(data)
 				local meta = data.meta
 
-				local function add(rank: string)
+				const function add(rank: string)
 					assert(meta)
 
 					if not table.find(meta.permissions, rank) then
@@ -67,7 +69,7 @@ local function initialize_data_lifecycle(player: Player, entity: jecs.Entity)
 
 	session:updated(function() storage.update_display(session) end)
 
-	local meta = session.profile.Data.meta
+	const meta = session.profile.Data.meta
 	if meta and meta.permissions then
 		world:set(entity, components.Meta, {
 			permissions = meta.permissions,
@@ -82,29 +84,42 @@ local function initialize_data_lifecycle(player: Player, entity: jecs.Entity)
 	end
 end
 
-local function create_character(entity_id: jecs.Entity, player: Player)
-	player.CharacterAdded:Connect(
-		function(instance)
-			world:set(entity_id, components.Character, {
-				health = 100,
-				max_health = 100,
-				walk_speed = 20,
-				jump_power = 50,
-				instance = instance :: any,
-			})
-		end
-	)
+const function create_character(character: ecs.CharacterModel)
+	const entity = world:entity()
+
+	world:set(entity, components.Character, {
+		health = 100,
+		max_health = 100,
+		walk_speed = 20,
+		jump_power = 50,
+		instance = character,
+	})
+
+	character:SetAttribute("entity_id", entity)
+	character_entity_map[character] = entity
 end
 
-local players_added = util.collect(Players.PlayerAdded)
+const players_added = util.collect(Players.PlayerAdded)
 
-local function player()
+const function character_lifecycle(player: Player)
+	player.CharacterAdded:Connect(
+		function(instance) create_character(instance :: ecs.CharacterModel) end
+	)
+
+	player.CharacterRemoving:Connect(function(character)
+		const entity = character_entity_map[character :: ecs.CharacterModel]
+		if entity and world:contains(entity) then world:delete(entity) end
+	end)
+end
+
+const function player()
 	for player in players_added do
-		local entity = world:entity()
+		const entity = world:entity()
 		world:set(entity, components.Player, player)
 
 		player:SetAttribute("entity_id", entity)
-		create_character(entity, player)
+		character_lifecycle(player)
+
 		task.spawn(initialize_data_lifecycle, player, entity)
 
 		world:set(entity, components.Element, {

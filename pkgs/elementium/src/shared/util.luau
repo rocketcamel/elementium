@@ -1,14 +1,14 @@
-local ReplicatedStorage = game:GetService "ReplicatedStorage"
-local RunService = game:GetService "RunService"
+const ReplicatedStorage = game:GetService "ReplicatedStorage"
+const RunService = game:GetService "RunService"
 
-local ecs = require "./ecs"
-local jecs = require "../roblox_packages/jecs"
+const ecs = require "./ecs"
+const jecs = require "../roblox_packages/jecs"
 
-local world = ecs.world
-local components = ecs.components
+const world = ecs.world
+const components = ecs.components
 
-local IS_SERVER = RunService:IsServer()
-local IS_CLIENT = RunService:IsClient()
+const IS_SERVER = RunService:IsServer()
+const IS_CLIENT = RunService:IsClient()
 
 export type Animation =
 	"dash"
@@ -17,40 +17,40 @@ export type Animation =
 	| "wallrun_l"
 	| "wallrun_r"
 
-local function retrieve_animation(name: Animation): string
-	local result =
+const function retrieve_animation(name: Animation): string
+	const result =
 		ReplicatedStorage.animations:FindFirstChild(name) :: StringValue?
 	assert(result)
 
 	return `rbxassetid://{result.Value}`
 end
 
-local function player_entity_id(player: Player): jecs.Entity?
+const function instance_entity_id(instance: Instance): jecs.Entity?
 	return if IS_SERVER
-		then player:GetAttribute "entity_id" :: jecs.Entity?
-		else player:GetAttribute "client_entity_id" :: jecs.Entity?
+		then instance:GetAttribute "entity_id" :: jecs.Entity?
+		else instance:GetAttribute "client_entity_id" :: jecs.Entity?
 end
 
-local function player_entity_id_fatal(player: Player): jecs.Entity
-	local entity_id = if IS_SERVER
-		then player:GetAttribute "entity_id" :: jecs.Entity?
-		else player:GetAttribute "client_entity_id" :: jecs.Entity?
+const function player_entity_id(player: Player): jecs.Entity?
+	return instance_entity_id(player)
+end
+
+const function player_entity_id_fatal(player: Player): jecs.Entity
+	const entity_id = instance_entity_id(player)
 	assert(entity_id, "player has no entity id")
 
 	return entity_id
 end
 
-local function get_character(player: Player): ecs.Character?
-	local entity_id = player_entity_id(player)
-	if not entity_id then return nil end
+const function get_character(player: Player): ecs.Character?
+	if not player.Character then return nil end
+	const entity = instance_entity_id(player.Character)
+	if not entity then return nil end
 
-	local character = world:get(entity_id, components.Character)
-	if not character then return nil end
-
-	return character
+	return world:get(entity, components.Character)
 end
 
-local function validate_character(character: ecs.Character?)
+const function validate_character(character: ecs.Character?)
 	if
 		character
 		and character.instance.Parent
@@ -63,10 +63,10 @@ local function validate_character(character: ecs.Character?)
 	end
 end
 
-local function character_hip_height(character: ecs.CharacterModel): number
-	local root = character.HumanoidRootPart
-	local size_y = root.Size.Y
-	local base_height = character.Humanoid.HipHeight + size_y
+const function character_hip_height(character: ecs.CharacterModel): number
+	const root = character.HumanoidRootPart
+	const size_y = root.Size.Y
+	const base_height = character.Humanoid.HipHeight + size_y
 
 	return base_height + size_y * 0.5
 end
@@ -84,11 +84,11 @@ export type Signal<T... = ...any> = {
 	Wait: (self: Signal<T...>) -> T...,
 }
 
-local function collect<T...>(signal: Signal<T...>): (() -> T..., RBXScriptConnection)
-	local queue = {}
+const function collect<T...>(signal: Signal<T...>): (() -> T..., RBXScriptConnection)
+	const queue = {}
 	local n = 0
 
-	local connection = signal:Connect(function(...)
+	const connection = signal:Connect(function(...)
 		table.insert(queue, { ... })
 		n += 1
 	end)
@@ -97,7 +97,7 @@ local function collect<T...>(signal: Signal<T...>): (() -> T..., RBXScriptConnec
 		if n == 0 then return end
 		n -= 1
 
-		local args: any = table.remove(queue, 1)
+		const args: any = table.remove(queue, 1)
 		return unpack(args)
 	end,
 		connection

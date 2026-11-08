@@ -91,6 +91,7 @@ local function candidate(
 end
 
 return {
+	name = "keys",
 	phase = "startup",
 	system = function()
 		local registry = create()

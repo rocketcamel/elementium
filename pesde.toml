@@ -4,7 +4,7 @@ authors = ["rocketcamel"]
 repository = "https://git.lucalise.ca/lucalise/elementium"
 license = "MIT"
 
-workspace_members = ["modules/*"]
+workspace_members = ["pkgs/*"]
 
 [target]
 environment = "roblox"

@@ -6,8 +6,8 @@ const util = require "../../shared/util"
 const camera = require "./camera"
 const client_util = require "../util"
 
-local world = ecs.world
-local components = ecs.components
+const world = ecs.world
+const components = ecs.components
 
 export type MovementKind =
 	"dash"
@@ -20,6 +20,7 @@ export type Movement = {
 	previous: MovementKind?,
 	current: (Dash | Dash_EndJump | SideDash | DoubleJump | Wallrun)?,
 	air_jump: number,
+	current_applied: boolean,
 }
 
 export type Dash = {
@@ -68,11 +69,12 @@ const movement_type_map: { [MovementKind]: MovementType } = {
 	dash = "additive",
 	dash_endjump = "additive",
 	side_dash = "additive",
+
 	double_jump = "exclusive",
 	wallrun = "exclusive",
 }
 
-const VectorBase = ecs.component<<VectorBase>> "Movement"
+const VectorBase = ecs.component<<VectorBase>> "VectorBase"
 
 const function GET(): VectorBase
 	return world:get(VectorBase, VectorBase) :: VectorBase
@@ -90,6 +92,7 @@ SET {
 	kind = "ground",
 	movement = {
 		air_jump = 1,
+		current_applied = false,
 	},
 }
 
@@ -117,20 +120,27 @@ const function handle_air(
 
 	const assembly = root.AssemblyLinearVelocity
 	const move_direction = character.Humanoid.MoveDirection
-	const horizontal = flat(assembly) + flat(move_direction)
+	const horizontal = flat(assembly) + flat(move_direction * delta)
 	const speed = horizontal.Magnitude
+	const gravity = workspace.Gravity / 1.5
 
-	const next_horizontal = if horizontal.Magnitude > 0
-		then horizontal * (math.max(0, speed - 25 * delta) / speed)
-		else Vector3.zero
+	const next_horizontal = horizontal
+		* (math.max(0, speed - 25 * delta) / speed)
 
 	const movement_vector = next_horizontal
-		+ Vector3.yAxis * (assembly.Y - workspace.Gravity * delta)
+		+ Vector3.yAxis * (assembly.Y - gravity * delta)
 
-	const current = movement.current
-	if not current then return movement_vector end
+	if not movement.current_applied and movement.current then
+		movement.current_applied = true
 
-	return movement_vector
+		if movement_type_map[movement.current.kind] == "additive" then
+			return movement_vector + movement.current.vector
+		else
+			return movement.current.vector
+		end
+	else
+		return movement_vector
+	end
 end
 
 const function handle_ground(
@@ -140,7 +150,12 @@ const function handle_ground(
 	const movement = base.movement
 	const current = movement.current
 
-	return current and current.vector or nil
+	if current then
+		base.movement.current_applied = true
+		return current.vector
+	end
+
+	return nil
 end
 
 const function update_linear_velocity(
@@ -207,6 +222,7 @@ const function movement_end(movement: Movement)
 	end
 
 	movement.current = nil
+	movement.current_applied = false
 	movement.previous = kind
 end
 
@@ -252,15 +268,10 @@ const function movement(delta: number)
 
 	local result: Vector3?
 	if base.kind == "air" then
-		result = handle_air(base, delta, character.instance)
+		result = handle_ground(base, character)
+		-- result = handle_air(base, delta, character.instance)
 	else
 		result = handle_ground(base, character)
-	end
-
-	-- case where grounded & no movement active
-	if not result then
-		base.vector = nil
-		update_base(base, character.instance)
 	end
 
 	base.vector = result
@@ -421,7 +432,12 @@ const function wallrun_end()
 	const movement = GET().movement
 	const current = movement.current
 
-	if current and current.kind == "wallrun" then movement_end(movement) end
+	if current and current.kind == "wallrun" then
+		const character = CHARACTER_GET()
+		movement_end(movement)
+
+		if character then client_util.state_jump(character.instance, true) end
+	end
 end
 
 const function current_movement(): ecs.MovementKind?

@@ -56,7 +56,7 @@ local function VALID_BINDING(player: Player, binding: Tool)
 		)
 end
 
-local function get_mouse_vector(character: ecs.Character): Vector3
+local function get_mouse_vector(character: ecs.CharacterModel): Vector3
 	local camera = workspace.CurrentCamera
 	assert(camera)
 
@@ -65,7 +65,7 @@ local function get_mouse_vector(character: ecs.Character): Vector3
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character.instance }
+	params.FilterDescendantsInstances = { character }
 
 	local result = workspace:Raycast(ray.Origin, ray.Direction * 1000, params)
 
@@ -80,7 +80,7 @@ local function get_direction_fatal(): Vector3
 	local character = util.get_character(Players.LocalPlayer) :: ecs.Character
 	assert(util.validate_character(character))
 
-	return get_mouse_vector(character)
+	return get_mouse_vector(character.instance)
 end
 
 local function cooldown(duration: number): number return os.clock() + duration end

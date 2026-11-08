@@ -157,7 +157,6 @@ local components = {
 	Character = component<<Character>> "Character",
 	Session = component<<storage.Store>> "Session",
 	CharacterRef = component<<CharacterRef>> "CharacterRef",
-	Motion = component<<MotionRequest>> "Motion",
 
 	Movement = component<<Movement>> "Movement",
 	Dash = component<<Dash>> "Dash",
