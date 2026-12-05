@@ -1,15 +1,16 @@
-local ReplicatedStorage = game:GetService "ReplicatedStorage"
-local RunService = game:GetService "RunService"
-local replication = require "./ecs/replication"
+const ReplicatedStorage = game:GetService "ReplicatedStorage"
+const RunService = game:GetService "RunService"
+const replication = require "./ecs/replication"
 
-local ecs = require "./ecs"
-local jecs = require "../roblox_packages/jecs"
+const ecs = require "./ecs"
+const jecs = require "../roblox_packages/jecs"
+const types = require "./types"
 
-local run_context: "server" | "client" = if RunService:IsServer()
+const run_context: "server" | "client" = if RunService:IsServer()
 	then "server"
 	else "client"
 
-local function assert_run_context(context: "server" | "client")
+const function assert_run_context(context: "server" | "client")
 	assert(
 		run_context == context,
 		`expected run context: {context}, but got {run_context}`
@@ -34,23 +35,15 @@ export type Snapshot = {
 
 export type RemoteIndex = {
 	replicate: RemoteEvent,
-	report_movement: RemoteEvent,
-	report_ability: RemoteEvent,
-	entity_delete: RemoteEvent,
+	movement: RemoteEvent,
+	ability: RemoteEvent,
+	delete_entity: RemoteEvent,
+	hotbar: RemoteEvent,
 }
-
-export type ReportAbilityReplyPacket =
-	{
-		status: "ok",
-		kind: ecs.AbilityKind,
-	}
-	| {
-		status: "err",
-	}
 
 local remotes: RemoteIndex
 
-local net = {
+const net = {
 	server = {
 		initialized = false,
 	},
@@ -85,9 +78,10 @@ function net.server.create()
 
 	local remote_index: RemoteIndex = {
 		replicate = remote "replicate",
-		report_movement = remote "report_movement",
-		report_ability = remote "report_ability",
-		entity_delete = remote "entity_delete",
+		movement = remote "movement",
+		ability = remote "ability",
+		delete_entity = remote "delete_entity",
+		hotbar = remote "hotbar",
 	}
 
 	remotes = remote_index
@@ -105,13 +99,79 @@ function net.client.create()
 
 	local remote_index: RemoteIndex = {
 		replicate = remote "replicate",
-		report_movement = remote "report_movement",
-		report_ability = remote "report_ability",
-		entity_delete = remote "entity_delete",
+		movement = remote "movement",
+		ability = remote "ability",
+		delete_entity = remote "delete_entity",
+		hotbar = remote "hotbar",
 	}
 
 	remotes = remote_index
 	net.client.initialized = true
+end
+
+function net.client.hotbar(
+	slot: number,
+	type: ecs.ActivationType,
+	meta: unknown?
+)
+	assert_run_context "client"
+	assert(net.client.initialized)
+
+	remotes.hotbar:FireServer(slot, type, meta)
+end
+
+function net.server.on_hotbar(fn: (
+	player: Player,
+	slot: number,
+	type: ecs.ActivationType,
+	meta: unknown?
+) -> ())
+	assert_run_context "server"
+	assert(net.server.initialized)
+
+	remotes.hotbar.OnServerEvent:Connect(fn)
+end
+
+function net.server.delete_entity(
+	targets: Player | { Player } | "all",
+	entity: jecs.Entity
+)
+	assert_run_context "server"
+	assert(net.server.initialized)
+
+	if targets == "all" then
+		remotes.delete_entity:FireAllClients(entity)
+	elseif typeof(targets) == "table" then
+		for _, target in targets do
+			remotes.delete_entity:FireClient(target, entity)
+		end
+	else
+		remotes.delete_entity:FireClient(targets, entity)
+	end
+end
+
+function net.client.on_delete_entity(fn: (entity: jecs.Entity) -> ())
+	assert_run_context "client"
+	assert(net.client.initialized)
+
+	remotes.delete_entity.OnClientEvent:Connect(fn)
+end
+
+function net.server.on_ability(fn: (
+	player: Player,
+	packet: types.GenericMoveRepresentation
+) -> ())
+	assert_run_context "server"
+	assert(net.server.initialized)
+
+	remotes.ability.OnServerEvent:Connect(fn)
+end
+
+function net.client.ability(packet: types.GenericMoveRepresentation)
+	assert_run_context "client"
+	assert(net.client.initialized)
+
+	remotes.ability:FireServer(packet)
 end
 
 function net.server.replicate(snapshot: replication.Snapshot)
@@ -121,83 +181,6 @@ function net.server.replicate(snapshot: replication.Snapshot)
 	remotes.replicate:FireAllClients(snapshot)
 end
 
-function net.server.on_movement_report(fn: (
-	player: Player,
-	ability: ecs.MovementKind
-) -> ())
-	assert_run_context "server"
-	assert(net.server.initialized)
-
-	remotes.report_movement.OnServerEvent:Connect(fn)
-end
-
-function net.server.on_ability_report(fn: (
-	player: Player,
-	kind: ecs.AbilityKind,
-	target: Vector3
-) -> ())
-	assert_run_context "server"
-	assert(net.server.initialized)
-
-	remotes.report_ability.OnServerEvent:Connect(fn)
-end
-
-function net.server.report_successful_ability(
-	player: Player,
-	kind: ecs.AbilityKind
-)
-	assert_run_context "server"
-	assert(net.server.initialized)
-
-	local packet: ReportAbilityReplyPacket = {
-		status = "ok",
-		kind = kind,
-	}
-
-	remotes.report_ability:FireClient(player, packet)
-end
-
-function net.server.report_entity_deletion(
-	targets: Player | { Player } | "all",
-	entity: jecs.Entity
-)
-	assert_run_context "server"
-	assert(net.server.initialized)
-
-	if targets == "all" then
-		remotes.entity_delete:FireAllClients(entity)
-	elseif typeof(targets) == "table" then
-		for _, target in targets do
-			remotes.entity_delete:FireClient(target, entity)
-		end
-	else
-		remotes.entity_delete:FireClient(targets, entity)
-	end
-end
-
-function net.client.on_entity_delete(fn: (entity: jecs.Entity) -> ())
-	assert_run_context "client"
-	assert(net.client.initialized)
-
-	remotes.entity_delete.OnClientEvent:Connect(fn)
-end
-
-function net.client.on_ability_report_reply(fn: (
-	info: ReportAbilityReplyPacket
-) -> ())
-	assert_run_context "client"
-	assert(net.client.initialized)
-
-	remotes.report_ability.OnClientEvent:Connect(fn)
-end
-
-function net.client.report_ability(kind: ecs.AbilityKind, direction: Vector3)
-	assert_run_context "client"
-	assert(net.client.initialized)
-
-	remotes.report_ability:FireServer(kind, direction)
-end
-
 function net.client.on_replicate(fn: (snapshot: replication.Snapshot) -> ())
 	assert_run_context "client"
 	assert(net.client.initialized)
@@ -205,11 +188,21 @@ function net.client.on_replicate(fn: (snapshot: replication.Snapshot) -> ())
 	remotes.replicate.OnClientEvent:Connect(fn)
 end
 
-function net.client.report_movement(ability: ecs.MovementKind)
+function net.server.on_movement(fn: (
+	player: Player,
+	ability: ecs.MovementKind
+) -> ())
+	assert_run_context "server"
+	assert(net.server.initialized)
+
+	remotes.movement.OnServerEvent:Connect(fn)
+end
+
+function net.client.movement(ability: ecs.MovementKind)
 	assert_run_context "client"
 	assert(net.client.initialized)
 
-	remotes.report_movement:FireServer(ability)
+	remotes.movement:FireServer(ability)
 end
 
 return net

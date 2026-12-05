@@ -13,7 +13,12 @@ return function()
 
 			flex = { justify = "fill", align = "bottom" },
 
-			hotbar {},
+			hotbar {
+				flex = {
+					justfiy = "around",
+					align = "center",
+				},
+			},
 		},
 	}
 end

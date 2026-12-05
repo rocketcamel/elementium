@@ -1,15 +1,23 @@
-local ContextActionService = game:GetService "ContextActionService"
-local RunService = game:GetService "RunService"
-local jabby = require "../roblox_packages/jabby"
-local jecs = require "../roblox_packages/jecs"
-local scheduler = require "../roblox_packages/scheduler"
+const ContextActionService = game:GetService "ContextActionService"
+const RunService = game:GetService "RunService"
+const jabby = require "../roblox_packages/jabby"
+const jecs = require "../roblox_packages/jecs"
+const scheduler = require "../roblox_packages/scheduler"
+const types = require "./types"
 
-local world = jecs.world()
+const world = jecs.world()
 
-local IS_SERVER = RunService:IsServer()
+const IS_SERVER = RunService:IsServer()
 
-local function component<T>(name: string): jecs.Entity<T>
-	local id = world:component<<T>>()
+const function component<T>(name: string): jecs.Entity<T>
+	const id = world:component<<T>>()
+	world:set(id, jecs.Name, name)
+
+	return id
+end
+
+const function tag(name: string): jecs.Entity
+	const id = world:entity()
 	world:set(id, jecs.Name, name)
 
 	return id
@@ -110,34 +118,19 @@ export type Wallrun = {
 -- abilities
 --------------------------------------------------------------------------------
 
-export type AbilityKind = "fiery_blow"
+export type ActivationType = "execute" | "charge"
 
-export type ElementMove = {
-	kind: AbilityKind,
-	cooldown: number?,
-	charge: number?,
-	binding: Tool?,
-}
-
-export type Hotbar = {
-	kind: AbilityKind,
-	name: string,
-	cooldown: number?,
+export type MovesetNode = {
+	slot: number,
+	move: types.Move,
 	cooldown_duration: number,
+	cooldown: number?,
 	charge: number?,
-	binding: Tool?,
 }
-
-export type PositionSnapshot = {
-	cframe: CFrame,
-	server_time: number,
-}
-
-export type ProjectileDefinition = "fiery_blow"
 
 export type SimpleProjectile = {
 	kind: "simple",
-	definition: ProjectileDefinition,
+	move: types.Move,
 
 	origin: CFrame,
 	initial_velocity: Vector3,
@@ -147,12 +140,17 @@ export type SimpleProjectile = {
 
 export type InterpolatedProjectile = {
 	kind: "interpolated",
-	definition: ProjectileDefinition,
+	move: types.Move,
+}
+
+export type InterpolatedSnapshot = {
+	cframe: CFrame,
+	time: number,
 }
 
 export type Projectile = SimpleProjectile | InterpolatedProjectile
 
-local components = {
+const components = {
 	Player = component<<Player>> "Player",
 	Character = component<<Character>> "Character",
 	Session = component<<storage.Store>> "Session",
@@ -161,12 +159,10 @@ local components = {
 	Movement = component<<Movement>> "Movement",
 	Dash = component<<Dash>> "Dash",
 
-	Ability = component<<Ability>> "Ability",
-	Element = component<<{ ElementMove }>> "Element",
-	ElementBindings = component<<{ [ecs.AbilityKind]: Tool? }>> "ElementBindings",
+	Moveset = component<<{ MovesetNode }>> "Moveset",
 
-	ReplicatedPosition = component<<PositionSnapshot>> "ReplicatedPosition",
-	Snapshots = component<<{ PositionSnapshot }>> "Snapshots",
+	ReplicatedPosition = component<<InterpolatedSnapshot>> "ReplicatedPosition",
+	Snapshots = component<<{ InterpolatedSnapshot }>> "Snapshots",
 	Transform = component<<CFrame>> "Transform",
 	Velocity = component<<Vector3>> "Velocity",
 	Renderable = component<<PVInstance>> "Renderable",
@@ -176,8 +172,8 @@ local components = {
 	Owner = component<<Instance>> "Owner",
 
 	AbilityTarget = component<<CharacterModel>> "AbilityTarget",
-	Networked = world:entity(),
-	NetworkedPair = world:entity(),
+	Networked = tag "Networked",
+	NetworkedPair = tag "NetworkedPair",
 	CameraFOV = component "CameraFOV",
 	Meta = component<<Meta>> "Meta",
 }
@@ -190,21 +186,21 @@ world:add(components.ReplicatedPosition, components.Networked)
 world:add(components.Velocity, components.Networked)
 world:add(components.Projectile, components.Networked)
 world:add(components.Owner, components.Networked)
-world:add(components.Element, components.Networked)
+world:add(components.Moveset, components.Networked)
 
-local ecs_scheduler = scheduler.create()
+const ecs_scheduler = scheduler.create()
 
-local function create()
-	local function server()
+const function create()
+	const function server()
 		RunService.PostSimulation:Connect(
 			function(delta) ecs_scheduler.run(delta) end
 		)
 	end
 
-	local function client()
-		local jabby_client = jabby.obtain_client()
+	const function client()
+		const jabby_client = jabby.obtain_client()
 
-		local function spawn_applet(_, state: Enum.UserInputState)
+		const function spawn_applet(_, state: Enum.UserInputState)
 			if state ~= Enum.UserInputState.Begin then return end
 			jabby_client.spawn_app(jabby_client.apps.home :: any, nil)
 		end
@@ -238,12 +234,12 @@ local function create()
 	} :: any)
 
 	jabby.set_check_function(function(player)
-		local entity_id = if IS_SERVER
+		const entity_id = if IS_SERVER
 			then player:GetAttribute "entity_id" :: number?
 			else player:GetAttribute "client_entity_id" :: number?
 
 		if entity_id then
-			local meta = world:get(entity_id, components.Meta)
+			const meta = world:get(entity_id, components.Meta)
 
 			if meta and table.find(meta.permissions, "owner") then
 				return true

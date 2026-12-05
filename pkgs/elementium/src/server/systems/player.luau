@@ -122,8 +122,17 @@ const function player()
 
 		task.spawn(initialize_data_lifecycle, player, entity)
 
-		world:set(entity, components.Element, {
-			{ kind = "fiery_blow" :: "fiery_blow" },
+		world:set(entity, components.Moveset, {
+			{
+				slot = 1,
+				move = { from = "fire" :: "fire", name = "fiery_blow" },
+				cooldown_duration = 1.5,
+			},
+			{
+				slot = 2,
+				move = { from = "fire" :: "fire", name = "fiery_blow" },
+				cooldown_duration = 2,
+			},
 		})
 	end
 end
@@ -131,7 +140,7 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	local entity_id = player:GetAttribute "entity_id" :: jecs.Entity
 	world:delete(entity_id)
-	net.server.report_entity_deletion("all", entity_id)
+	net.server.delete_entity("all", entity_id)
 end)
 
 return {

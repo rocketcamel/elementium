@@ -209,6 +209,7 @@ end
 const function movement_end(movement: Movement)
 	if not movement.current then return end
 
+	const character = CHARACTER_GET()
 	const current = movement.current
 	const kind = movement.current.kind
 
@@ -216,9 +217,11 @@ const function movement_end(movement: Movement)
 		current.kind == "dash"
 		or current.kind == "dash_endjump"
 		or current.kind == "side_dash"
-		or current.kind == "wallrun"
 	then
 		current.animation_track:Stop()
+	elseif current.kind == "wallrun" then
+		current.animation_track:Stop()
+		if character then client_util.state_jump(character.instance, true) end
 	end
 
 	movement.current = nil
@@ -306,9 +309,9 @@ const function dash()
 		vector = dash_vector,
 		animation_track = track,
 		lifetime = os.clock() + 0.38,
-	} :: ecs.Dash
+	} :: Dash
 
-	net.client.report_movement "dash"
+	net.client.movement "dash"
 	camera.set_fov(80, 0.38)
 	track:Play()
 
@@ -342,9 +345,9 @@ const function dash_endjump()
 		vector = result,
 		lifetime = os.clock() + 0.2,
 		animation_track = track,
-	} :: ecs.Dash_EndJump
+	} :: Dash_EndJump
 
-	net.client.report_movement "dash_endjump"
+	net.client.movement "dash_endjump"
 	camera.set_fov(75, 0.2)
 	track:Play()
 
@@ -379,9 +382,9 @@ const function double_jump()
 		vector = result,
 		lifetime = os.clock() + 0.3,
 		linear_velocity = nil,
-	} :: ecs.DoubleJump
+	} :: DoubleJump
 
-	net.client.report_movement "double_jump"
+	net.client.movement "double_jump"
 	movement.air_jump -= 1
 	track:Play()
 
@@ -420,9 +423,9 @@ const function wallrun()
 		vector = result,
 		animation_track = track,
 		linear_velocity = nil,
-	} :: ecs.Wallrun
+	} :: Wallrun
 
-	net.client.report_movement "wallrun"
+	net.client.movement "wallrun"
 	track:Play()
 
 	SET(base)
@@ -440,12 +443,12 @@ const function wallrun_end()
 	end
 end
 
-const function current_movement(): ecs.MovementKind?
+const function current_movement(): MovementKind?
 	const movement = GET().movement
 	return movement.current and movement.current.kind or nil
 end
 
-const function previous_movement(): ecs.MovementKind?
+const function previous_movement(): MovementKind?
 	const movement = GET().movement
 	return movement.previous or nil
 end
