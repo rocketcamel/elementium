@@ -5,7 +5,7 @@
         "$className": "DataModel",
         "ReplicatedStorage": {
             "packages": {
-                "$path": "modules"
+                "$path": "pkgs"
             }
         }
     }
