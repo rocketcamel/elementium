@@ -118,10 +118,10 @@ vide = [{ wally = "wally#centau/vide", version = ">=0.4.0, <0.5.0", index = "htt
 ref_ty = "wally"
 index_url = "https://github.com/UpliftGames/wally-index"
 
-[graph."wally#evaera/cmdr@1.13.1 roblox"]
-direct = ["cmdr", { wally = "wally#evaera/cmdr", version = "^1.13.1", index = "default" }, "standard"]
+[graph."wally#evaera/cmdr@1.13.0 roblox"]
+direct = ["cmdr", { wally = "wally#evaera/cmdr", version = "=1.13.0", index = "default" }, "standard"]
 
-[graph."wally#evaera/cmdr@1.13.1 roblox".pkg_ref]
+[graph."wally#evaera/cmdr@1.13.0 roblox".pkg_ref]
 ref_ty = "wally"
 index_url = "https://github.com/UpliftGames/wally-index"
 
