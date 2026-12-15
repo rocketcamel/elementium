@@ -46,6 +46,7 @@ const function execute(player: Player, meta: unknown)
 		{
 			kind = "simple" :: "simple",
 			move = { from = "fire", name = "fiery_blow" },
+			despawn = workspace:GetServerTimeNow() + 15,
 
 			origin = cframe,
 			initial_velocity = direction * VELOCITY,
@@ -57,7 +58,71 @@ const function execute(player: Player, meta: unknown)
 	})
 end
 
+const function get_instance(): Model return folder.fiery_blow end
+
+const info = TweenInfo.new(1, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+
+export type TickState = {
+	elapsed: number,
+	ring: number,
+}
+
+const projectile_state_map: { [FieryBlow]: TickState } = setmetatable(
+	{},
+	{ __mode = "k" }
+)
+
+const function create_state(): TickState
+	return {
+		elapsed = 0,
+		ring = 0,
+	}
+end
+
+const function tick_ring(state: TickState, delta: number, renderable: FieryBlow)
+	state.ring += delta
+	if state.ring < 0.1 then return end
+	state.ring %= 0.1
+
+	const instance = folder.Circle:Clone()
+	instance.Parent = workspace
+	instance.Size = Vector3.new(0.25, 1.5, 1.5)
+	instance.CFrame = renderable.FPart.CFrame
+		* CFrame.Angles(0, math.rad(90), 0)
+	instance.Anchored = true
+	instance.CanCollide = false
+	instance.CanQuery = false
+
+	const size = TweenService:Create(
+		instance,
+		info,
+		{ Size = Vector3.new(0.25, 3.5, 3.5) }
+	)
+
+	const transparency =
+		TweenService:Create(instance, info, { Transparency = 1 })
+
+	size:Play()
+	size.Completed:Connect(function() instance:Destroy() end)
+
+	transparency:Play()
+end
+
+const function tick(delta: number, renderable: FieryBlow)
+	local state = projectile_state_map[renderable]
+	if not state then
+		state = create_state()
+		projectile_state_map[renderable] = state
+	end
+
+	state.elapsed += delta
+
+	tick_ring(state, delta, renderable)
+end
+
 const function finish(object: FieryBlow)
+	projectile_state_map[object] = nil
+
 	const instance = Instance.new "Sound"
 	instance.Parent = object.FPart
 	instance.SoundId = "rbxassetid://131756915295707"
@@ -92,12 +157,11 @@ const function finish(object: FieryBlow)
 	task.delay(3, function() object:Destroy() end)
 end
 
-const function get_instance(): Model return folder.fiery_blow end
-
 return {
 	velocity = VELOCITY,
 
 	execute = execute,
 	finish = finish,
 	get_instance = get_instance,
+	tick = tick,
 }

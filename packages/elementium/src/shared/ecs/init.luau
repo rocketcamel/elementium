@@ -1,7 +1,6 @@
 const ContextActionService = game:GetService "ContextActionService"
 const RunService = game:GetService "RunService"
 
-const storage = require "../../ServerScriptService/server/storage"
 const jabby = require "../roblox_packages/jabby"
 const jecs = require "../roblox_packages/jecs"
 const scheduler = require "../roblox_packages/scheduler"
@@ -133,6 +132,7 @@ export type MovesetNode = {
 export type SimpleProjectile = {
 	kind: "simple",
 	move: types.Move,
+	despawn: number,
 
 	origin: CFrame,
 	initial_velocity: Vector3,
@@ -143,6 +143,7 @@ export type SimpleProjectile = {
 export type InterpolatedProjectile = {
 	kind: "interpolated",
 	move: types.Move,
+	despawn: number,
 }
 
 export type InterpolatedSnapshot = {
@@ -155,7 +156,6 @@ export type Projectile = SimpleProjectile | InterpolatedProjectile
 const components = {
 	Player = component<<Player>> "Player",
 	Character = component<<Character>> "Character",
-	Session = component<<storage.Store>> "Session",
 	CharacterRef = component<<CharacterRef>> "CharacterRef",
 
 	Movement = component<<Movement>> "Movement",
@@ -183,7 +183,6 @@ const components = {
 world:add(components.Character, components.Networked)
 world:add(components.Player, components.Networked)
 world:add(components.Meta, components.Networked)
-world:add(components.Session, components.Networked)
 world:add(components.ReplicatedPosition, components.Networked)
 world:add(components.Velocity, components.Networked)
 world:add(components.Projectile, components.Networked)

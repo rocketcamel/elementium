@@ -19,6 +19,7 @@ export type MoveBase = {
 	get_instance: () -> PVInstance,
 	finish: (...unknown) -> (),
 	execute: (player: Player, meta: unknown) -> (),
+	tick: (delta: number, renderable: unknown) -> (),
 }
 
 export type Projectile = MoveBase & {
@@ -42,6 +43,7 @@ const moves = {
 			execute = fiery_blow.execute,
 			finish = fiery_blow.finish,
 			get_instance = fiery_blow.get_instance,
+			tick = fiery_blow.tick,
 		} :: FieryBlow,
 	},
 }

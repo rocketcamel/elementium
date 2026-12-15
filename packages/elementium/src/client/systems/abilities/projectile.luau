@@ -1,5 +1,6 @@
 const ecs = require "../../../shared/ecs"
 const jecs = require "../../../roblox_packages/jecs"
+const element = require "../../../shared/element"
 const projectile = require "../../../shared/projectile"
 
 const world = ecs.world
@@ -54,12 +55,19 @@ const function projectile_system(delta: number)
 				projectile.client.evaluate_interpolated(snapshots, now - 0.1)
 		end
 
+		const move = element.find(definition.move)
+
 		if projectile.evaluate_collision(entity, result.Position, owner) then
+			if move then move.finish(renderable) end
+
 			world:delete(entity)
 			continue
 		end
 
 		if result then world:set(entity, components.Transform, result) end
+
+		if not move then continue end
+		move.tick(delta, renderable)
 	end
 end
 

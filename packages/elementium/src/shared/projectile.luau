@@ -127,9 +127,7 @@ const function initiate_default_lifecycle()
 		const renderable = world:get(entity, components.Renderable)
 		if not definition or not renderable then return end
 
-		const move = element.find(definition.move)
-		if not move then return end
-		move.finish(renderable)
+		renderable:Destroy()
 	end)
 end
 

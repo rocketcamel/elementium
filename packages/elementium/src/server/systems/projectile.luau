@@ -12,6 +12,11 @@ const function projectile_system(delta: number)
 	local now = workspace:GetServerTimeNow()
 
 	for entity, definition, velocity, owner in query do
+		if (definition.despawn - now) <= 0 then
+			projectile.server.delete_projectile(entity)
+			continue
+		end
+
 		if definition.kind == "simple" then
 			const next_position =
 				projectile.evaluate_simple_vector(definition, now)
