@@ -13,6 +13,9 @@
                     "enabled": true
                 },
                 "luau-lsp": {
+                    "binary": {
+                        "path": ".toolchain/bin/luau-lsp"
+                    },
                     "sourcemap": {
                         "enabled": true,
                         "autogenerate": true
