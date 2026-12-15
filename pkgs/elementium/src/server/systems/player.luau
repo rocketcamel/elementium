@@ -27,7 +27,7 @@ world:changed(
 const character_entity_map = {}
 
 const function initialize_data_lifecycle(player: Player, entity: jecs.Entity)
-	local session = storage.initialize(player)
+	const session = storage.initialize(player)
 	assert(session)
 
 	-- apply ranks
@@ -138,9 +138,12 @@ const function player()
 end
 
 Players.PlayerRemoving:Connect(function(player)
-	local entity_id = player:GetAttribute "entity_id" :: jecs.Entity
+	const entity_id = util.player_entity_id(player)
+	if not entity_id then return end
+
 	world:delete(entity_id)
 	net.server.delete_entity("all", entity_id)
+	storage.cleanup(player)
 end)
 
 return {

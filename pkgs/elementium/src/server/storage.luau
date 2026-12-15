@@ -1,18 +1,18 @@
-local Players = game:GetService "Players"
+const Players = game:GetService "Players"
 
-local profile_store = require "../roblox_server_packages/profile_store"
+const profile_store = require "../roblox_server_packages/profile_store"
 
 export type Meta = {
 	permissions: { string },
 }
 
 export type Store = {
-	shards: number,
+	elementium: number,
 	meta: Meta?,
 }
 
-type Display = Folder & {
-	Shards: IntValue,
+export type Display = Folder & {
+	Elementium: IntValue,
 }
 
 export type Session = {
@@ -25,18 +25,18 @@ export type Session = {
 	updated: (session: Session, (Store) -> ()) -> (),
 }
 
-local template = {
-	shards = 200,
+const template = {
+	elementium = 200,
 }
 
-local store = profile_store.New("player_data", template)
-local session_player_map: { [Player]: Session } = {}
+const store = profile_store.New("player_data", template)
+const session_player_map: { [Player]: Session } = {}
 
-local function noop() end
+const function noop() end
 
-local function clone<T>(x: T)
+const function clone<T>(x: T)
 	if typeof(x) == "table" then
-		local t = table.clone(x) :: any
+		const t = table.clone(x) :: any
 
 		for k, v in t do
 			if typeof(k) == "table" or typeof(v) == "table" then
@@ -50,36 +50,36 @@ local function clone<T>(x: T)
 	end
 end
 
-local function get_session(player: Player): Session?
+const function get_session(player: Player): Session?
 	return session_player_map[player]
 end
 
-local function run_updated(session: Session)
+const function run_updated(session: Session)
 	local data = clone(session.profile.Data)
 	session.listener(data)
 end
 
-local function updated(session: Session, fn: (Store) -> ())
+const function updated(session: Session, fn: (Store) -> ())
 	session.listener = fn
 	run_updated(session)
 end
 
-local function patch<U...>(session: Session, fn: (Store, U...) -> Store, ...: U...)
-	local data = clone(session.profile.Data)
-	local result = fn(data, ...)
+const function patch<U...>(session: Session, fn: (Store, U...) -> Store, ...: U...)
+	const data = clone(session.profile.Data)
+	const result = fn(data, ...)
 
 	session.profile.Data = result :: any
 end
 
-local function get_data(player: Player): Store
-	local session = get_session(player)
+const function get_data(player: Player): Store
+	const session = get_session(player)
 	assert(session)
 
 	return session.profile.Data
 end
 
-local function initialize(player: Player): Session?
-	local profile = store:StartSessionAsync(
+const function initialize(player: Player): Session?
+	const profile = store:StartSessionAsync(
 		`player_{player.User.Id}`,
 		{ Cancel = function() return player.Parent ~= Players end }
 	) :: profile_store.Profile<Store>
@@ -99,7 +99,7 @@ local function initialize(player: Player): Session?
 		return nil
 	end
 
-	local session: Session = {
+	const session: Session = {
 		player = player,
 		profile = profile,
 		listener = noop,
@@ -113,34 +113,38 @@ local function initialize(player: Player): Session?
 	return session
 end
 
-local function cleanup(player: Player)
-	local session = get_session(player)
+const function cleanup(player: Player)
+	const session = get_session(player)
 	if not session then return end
 
 	session.profile:EndSession()
 end
 
-local function create_display(session: Session)
-	local data = session.profile.Data
+--------------------------------------------------------------------------------
+-- display
+--------------------------------------------------------------------------------
 
-	local folder = Instance.new "Folder"
+const function create_display(session: Session)
+	const data = session.profile.Data
+
+	const folder = Instance.new "Folder"
 	folder.Parent = session.player
 	folder.Name = "leaderstats"
 
-	local shards = Instance.new "IntValue"
-	shards.Parent = folder
-	shards.Name = "Shards"
-	shards.Value = data.shards
+	const elementium = Instance.new "IntValue"
+	elementium.Parent = folder
+	elementium.Name = "Elementium"
+	elementium.Value = data.elementium
 
 	session.display = folder
 end
 
-local function update_display(session: Session)
-	local data = session.profile.Data
-	local display = session.display
+const function update_display(session: Session)
+	const data = session.profile.Data
+	const display = session.display
 	assert(display, "no display")
 
-	display.Shards.Value = data.shards
+	display.Elementium.Value = data.elementium
 end
 
 return {
