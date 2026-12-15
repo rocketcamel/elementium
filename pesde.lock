@@ -6,19 +6,19 @@ version = "0.1.0"
 target = "roblox"
 
 [workspace."rocketcamel/elementium"]
-roblox = "pkgs/elementium"
+roblox = "packages/elementium"
 
 [workspace."rocketcamel/elementium_net"]
-roblox = "pkgs/elementium_net"
+roblox = "packages/elementium_net"
 
 [workspace."rocketcamel/elementium_scheduler"]
-roblox = "pkgs/scheduler"
+roblox = "packages/scheduler"
 
 [workspace."rocketcamel/elementium_ui"]
-roblox = "pkgs/elementium_ui"
+roblox = "packages/elementium_ui"
 
 [workspace."rocketcamel/elementium_util"]
-roblox = "pkgs/util"
+roblox = "packages/util"
 
 [graph."0x5eal/unzip@0.2.1 luau".pkg_ref]
 ref_ty = "pesde"
